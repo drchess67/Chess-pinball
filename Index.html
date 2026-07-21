@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chess Pinball</title>
+<style>
+    body {
+        background: #111;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        color: white;
+        font-family: Arial, sans-serif;
+    }
+
+    canvas {
+        background: #222;
+        border: 4px solid #555;
+        box-shadow: 0 0 20px #000;
+    }
+
+    #score {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        font-size: 24px;
+    }
+</style>
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+<canvas id="game" width="600" height="800"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let score = 0;
+let pawn = {
+    x: 300,
+    y: 400,
+    radius: 15,
+    vx: 4,
+    vy: -5
+};
+
+const bumpers = [
+    { x: 150, y: 200, r: 30, type: "rook" },
+    { x: 450, y: 200, r: 30, type: "bishop" },
+    { x: 300, y: 350, r: 40, type: "knight" },
+    { x: 200, y: 550, r: 35, type: "queen" },
+    { x: 400, y: 550, r: 35, type: "king" }
+];
+
+function drawPawn() {
+    ctx.beginPath();
+    ctx.arc(pawn.x, pawn.y, pawn.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+}
+
+function drawBumpers() {
+    bumpers.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#444";
+        ctx.fill();
+        ctx.fillStyle = "#ccc";
+        ctx.font = "20px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pieceSymbol(b.type), b.x, b.y);
+    });
+}
+
+function pieceSymbol(type) {
+    const symbols = {
+        rook: "♖",
+        bishop: "♗",
+        knight: "♘",
+        queen: "♕",
+        king: "♔"
+    };
+    return symbols[type];
+}
+
+function updatePawn() {
+    pawn.x += pawn.vx;
+    pawn.y += pawn.vy;
+
+    // Wall collisions
+    if (pawn.x < pawn.radius || pawn.x > canvas.width - pawn.radius) {
+        pawn.vx *= -1;
+    }
+    if (pawn.y < pawn.radius) {
+        pawn.vy *= -1;
+    }
+
+    // Bottom = lose
+    if (pawn.y > canvas.height - pawn.radius) {
+        alert("Game Over! Final Score: " + score);
+        document.location.reload();
+    }
+
+    // Bumper collisions
+    bumpers.forEach(b => {
+        let dx = pawn.x - b.x;
+        let dy = pawn.y - b.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+
+        if (dist < pawn.radius + b.r) {
+            pawn.vx = -pawn.vx;
+            pawn.vy = -pawn.vy;
+            score += 100;
+            document.getElementById("score").innerText = "Score: " + score;
+        }
+    });
+}
+
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawPawn();
+    drawBumpers();
+    updatePawn();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+  
+</script>
+
+</body>
+</html>
